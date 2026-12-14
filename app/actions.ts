@@ -1,5 +1,6 @@
 "use server";
 
+import { sendInquiryEmails } from "@/lib/email";
 import { after } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { summarizeInquiry } from "@/lib/summarize";
@@ -86,12 +87,18 @@ export async function submitInquiry(
     return { ok: false, error: "Something went wrong. Please try again." };
   }
 
-  // Runs after the response is sent, so the client never waits on the AI.
+  // Runs after the response is sent, so the client never waits.
+  // Brief first, so your notification email can include its headline.
   after(async () => {
     try {
       await summarizeInquiry(row.id);
     } catch (err) {
       console.error("Summary failed for", row.id, err);
+    }
+    try {
+      await sendInquiryEmails(row.id);
+    } catch (err) {
+      console.error("Emails failed for", row.id, err);
     }
   });
 
