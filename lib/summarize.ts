@@ -43,9 +43,11 @@ export async function summarizeInquiry(id: string) {
     const { data: signed } = await supabaseAdmin.storage
       .from("inquiry-photos")
       .createSignedUrls(readable, 600); // links expire after 10 minutes
-    images = (signed ?? [])
-      .filter((s) => s.signedUrl)
-      .map((s) => ({ type: "image", source: { type: "url", url: s.signedUrl } }));
+    images = (signed ?? []).flatMap((s) =>
+      s.signedUrl
+        ? [{ type: "image" as const, source: { type: "url" as const, url: s.signedUrl } }]
+        : []
+    );
   }
 
   const details = [
