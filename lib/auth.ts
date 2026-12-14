@@ -1,6 +1,7 @@
 import "server-only";
 import { createHmac, createHash, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 
 export const SESSION_COOKIE = "admin_session";
 const MAX_AGE = 60 * 60 * 24 * 7; // 7 days
@@ -31,6 +32,7 @@ export function verifySessionToken(token: string | undefined) {
 }
 
 export async function isAdmin() {
+  await connection(); // tells Next.js: this runs per request, never pre-built
   const store = await cookies();
   return verifySessionToken(store.get(SESSION_COOKIE)?.value);
 }
