@@ -1,8 +1,9 @@
 "use client";
 
 import { useActionState, useState, startTransition } from "react";
-import { submitInquiry, createUploadUrls, type FormState } from "./actions";
+import { submitInquiry, createUploadUrls, verifyHuman, type FormState } from "./actions";
 import { supabaseBrowser } from "@/lib/supabase-browser";
+import { Turnstile } from "./turnstile";
 
 const SPACES = ["Kids room", "Living room", "Bedroom", "Kitchen", "Entryway", "Whole apartment"];
 const BUDGETS = ["Under 5,000 ₪", "5,000–15,000 ₪", "15,000–40,000 ₪", "40,000 ₪+", "Not sure yet"];
@@ -69,6 +70,9 @@ export default function Home() {
   const [city, setCity] = useState("");
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileKey, setTurnstileKey] = useState(0);
+  const [verified, setVerified] = useState(false);
 
   const next = () => {
     setError(null);
@@ -104,6 +108,18 @@ export default function Home() {
       return setError("Add your name and a valid email so I can reply.");
     }
     setError(null);
+
+    // Confirm the Turnstile check once per visit.
+    if (!verified) {
+      if (!turnstileToken) return setError("One second, just checking you're not a bot.");
+      const ok = await verifyHuman(turnstileToken);
+      if (!ok) {
+        setTurnstileToken(null);
+        setTurnstileKey((k) => k + 1);
+        return setError("Couldn't confirm you're human. Please try again.");
+      }
+      setVerified(true);
+    }
 
     const data = new FormData();
     data.set("name", name);
@@ -210,6 +226,7 @@ export default function Home() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={7}
+              maxLength={5000}
               placeholder="The toys take over the living room by 5pm and there's nowhere to put them back..."
               className={input}
             />
@@ -281,6 +298,10 @@ export default function Home() {
               <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone (optional)" type="tel" autoComplete="tel" className={input} />
               <input value={city} onChange={(e) => setCity(e.target.value)} placeholder="City" autoComplete="address-level2" className={input} />
             </div>
+            {!verified && <Turnstile key={turnstileKey} onToken={setTurnstileToken} />}
+            <p className="mt-6 text-xs leading-relaxed text-ink-soft">
+              Your details and photos are only used to reply to your inquiry. Ask me anytime and I&apos;ll delete them.
+            </p>
           </>
         )}
       </section>
@@ -297,7 +318,12 @@ export default function Home() {
               Next
             </button>
           ) : (
-            <button type="button" onClick={submit} disabled={busy} className={primaryBtn}>
+            <button
+              type="button"
+              onClick={submit}
+              disabled={busy || (!verified && !turnstileToken)}
+              className={primaryBtn}
+            >
               {uploading ? "Uploading photos…" : pending ? "Sending…" : "Send"}
             </button>
           )}

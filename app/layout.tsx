@@ -9,9 +9,19 @@ const serif = Instrument_Serif({
   variable: "--font-instrument-serif",
 });
 
+const description = "Small-space help for families. A few questions, a few photos.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL("https://intake.slowlyorganizing.com"),
   title: "Tell me about your space · slowly organizing",
-  description: "Small-space help for families. Share your space and a few photos.",
+  description,
+  openGraph: {
+    title: "Tell me about your space",
+    description,
+    siteName: "slowly organizing",
+    type: "website",
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
