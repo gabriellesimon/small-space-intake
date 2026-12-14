@@ -64,8 +64,14 @@ async function Inbox() {
     .select("*")
     .order("created_at", { ascending: false })
     .limit(50);
-
-  if (error) return <p className="text-sm text-red-700">Couldn&apos;t load inquiries.</p>;
+  if (error) {
+    console.error("Inbox load failed:", error);
+    return (
+      <p className="text-sm text-red-700">
+        Couldn&apos;t load inquiries: {error.code} {error.message}
+      </p>
+    );
+  }if (error) return <p className="text-sm text-red-700">Couldn&apos;t load inquiries.</p>;
   const inquiries = (data ?? []) as Inquiry[];
   if (inquiries.length === 0) return <p className="text-ink-soft">No inquiries yet.</p>;
 
